@@ -3,20 +3,21 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-from pathlib import Path
+from src.data.loader import get_laptop_data
+from src.data.preprocessing import prepare_laptop_data
 
 
 # =====================================================
 # DATA LOADING (TEMPORARY)
 # =====================================================
 
-DATA_PATH = Path("data/raw/Harga_Laptop_dan_Spesifikasi_Versus.xlsx")
+def load_data() -> pd.DataFrame | None:
+    df = get_laptop_data()
 
+    if df is None:
+        return None
 
-@st.cache_data
-def load_data() -> pd.DataFrame:
-    """Temporary data loader while waiting for Yoan's final interface."""
-    return pd.read_excel(DATA_PATH)
+    return prepare_laptop_data(df)
 
 
 # =====================================================
@@ -36,16 +37,19 @@ def format_price(value: float) -> str:
 def render() -> None:
     st.subheader("Market Overview")
     st.caption(
-    "Analisis distribusi harga laptop, komposisi merek, "
-    "dan perbandingan harga antarbrand berdasarkan dataset."
-)
+        "Analisis distribusi harga laptop, komposisi merek, "
+        "dan perbandingan harga antarbrand berdasarkan dataset."
+    )
 
-    # Load data
     try:
         df = load_data()
     except Exception as e:
         st.error(f"Data gagal dimuat: {e}")
         return
+
+    if df is None:
+        st.error("Dataset laptop tidak ditemukan.")
+        return    
 
     # Validate required columns
     required_columns = ["nama_laptop", "brand", "price"]
@@ -91,20 +95,6 @@ def render() -> None:
     mean_price = df["price"].mean()
     median_price = df["price"].median()
 
-    # =================================================
-    # 1. MARKET SUMMARY
-    # =================================================
-
-    st.markdown("### Market Summary")
-
-    col1, col2, col3, col4 = st.columns(4)
-
-    col1.metric("Jumlah Laptop", f"{total_laptops:,}")
-    col2.metric("Jumlah Brand", f"{total_brands}")
-    col3.metric("Rata-rata Harga", format_price(mean_price))
-    col4.metric("Median Harga", format_price(median_price))
-
-    st.markdown("---")
 
     # =================================================
     # 2. PRICE DISTRIBUTION
